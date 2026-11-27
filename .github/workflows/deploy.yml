@@ -11,9 +11,36 @@ env:
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
 jobs:
-  Deploy-Production:
+  check-secrets:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          STRIPE_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_HOOK: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          missing=""
+          for name in VERCEL_TOKEN SUPABASE_URL SUPABASE_KEY STRIPE_KEY STRIPE_HOOK; do
+            if [ -z "${!name}" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -z "$missing" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping deploy: secrets not configured:$missing"
+          fi
+
+  Deploy-Production:
+    needs: [check-secrets]
+    runs-on: ubuntu-latest
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && needs.check-secrets.outputs.ready == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -54,8 +81,9 @@ jobs:
           vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
 
   Deploy-Preview:
+    needs: [check-secrets]
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && needs.check-secrets.outputs.ready == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
