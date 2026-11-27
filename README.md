@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/cover-16x9.jpg" alt="zkflow-pro — Professional Chrome extension for intelligent form automation - Built by aegntic" width="100%" />
+</p>
+
 # 🎬 zkFlow.pro - YouTube Video Publishing Automation System
 
 > Licensed to AEGNTIC.ai | Comprehensive YouTube video publishing automation that handles the entire lifecycle from capture to publication.
